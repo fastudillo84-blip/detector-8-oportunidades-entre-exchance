@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArbiScanner PRO — Entre Exchanges (8 VZLA)</title>
+  <style>
+    :root {
+      --bg: #07080b;
+      --nav: #0c0e12;
+      --surface: #111318;
+      --surface-hover: #171a21;
+      --border: #1e222a;
+      --text: #f3f4f6;
+      --muted: #8b92a0;
+      --gold: #f5b700;
+      --gold-dim: rgba(245, 183, 0, 0.14);
+      --green: #00d68f;
+      --green-dim: rgba(0, 214, 143, 0.12);
+      --red: #ff4d4f;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .navbar {
+      background: var(--nav);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-icon {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--gold), #ff8c00);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #07080b; font-size: 0.95rem; font-weight: 900;
+    }
+    .pro-badge {
+      background: var(--gold); color: #07080b; font-size: 0.65rem;
+      font-weight: 900; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.05em;
+    }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.88rem; color: var(--muted); }
+    .nav-links span.active { color: var(--text); font-weight: 600; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px 16px 40px; }
+    .controls-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 16px;
+      display: grid; grid-template-columns: 0.85fr 1.15fr 0.7fr 0.7fr 0.9fr 0.85fr 0.85fr 0.85fr;
+      gap: 10px; align-items: end;
+    }
+    @media (max-width: 1024px) { .controls-bar { grid-template-columns: 1fr 1fr 1fr 1fr; } }
+    @media (max-width: 560px) { .controls-bar { grid-template-columns: 1fr 1fr; } }
+    .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 9px 10px; background: #0a0c10;
+      border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+      font-size: 0.86rem; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+    .btn {
+      width: 100%; padding: 9px 12px; border: none; border-radius: 8px;
+      font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-gold { background: var(--gold); color: #07080b; }
+    .btn-gold:hover { opacity: 0.9; }
+    .btn-gold:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-dark { background: #181b22; color: var(--text); border: 1px solid var(--border); }
+    .btn-dark.active { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+    .btn-alarm.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+    .status-line {
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+      font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; padding: 0 4px;
+    }
+    .status-line strong { color: var(--text); }
+    .status-line .good { color: var(--green); }
+    .status-line .warn { color: var(--amber); }
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    thead th {
+      text-align: left; padding: 14px 16px; font-size: 0.69rem; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+      border-bottom: 1px solid var(--border); background: #0e1015;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-hover); }
+    tbody tr.pos-row { box-shadow: inset 3px 0 0 var(--green); }
+    tbody tr.neg-row { box-shadow: inset 3px 0 0 var(--red); }
+    tbody td { padding: 14px 16px; vertical-align: middle; }
+    .pair-cell { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+    .pair-cell:hover .pair-name { color: var(--gold); text-decoration: underline; }
+    .coin-logo {
+      width: 28px; height: 28px; border-radius: 50%; object-fit: cover;
+      background: #1c2029; border: 1px solid #2b313e; flex-shrink: 0;
+    }
+    .coin-fallback {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #07080b;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; font-weight: 900; flex-shrink: 0;
+    }
+    .pair-name { font-size: 0.94rem; font-weight: 800; }
+    .route-top { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .route-arrow { color: var(--gold); font-weight: 900; }
+    .route-tag {
+      display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 5px;
+      font-size: 0.69rem; font-weight: 600; background: #1a1e26; color: #a1a8b5; border: 1px solid #282d38;
+    }
+    .route-tag.up { color: #93c5fd; }
+    .route-tag.down { color: #6ee7b7; }
+    .spread-val { font-size: 0.98rem; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+    .cap-flow { font-size: 0.92rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cap-arrow { color: var(--gold); margin: 0 4px; }
+    .cost-sub { font-size: 0.71rem; color: var(--muted); display: block; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .profit-val { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .profit-val.pos { color: var(--green); }
+    .profit-val.neg { color: var(--red); }
+    .profit-sub { font-size: 0.71rem; color: var(--muted); display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .liq-wrap { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .liq-val { font-size: 0.88rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+    .net-badge {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
+      font-size: 0.67rem; font-weight: 800; background: #171c24; border: 1px solid #2a3140; color: #93c5fd;
+    }
+    .net-check { color: var(--green); font-size: 0.78rem; font-weight: 900; }
+    .upd-top { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .upd-live { font-size: 0.73rem; color: var(--green); font-weight: 600; margin-top: 2px; }
+    .chevron { color: var(--muted); font-size: 1.1rem; font-weight: 700; text-align: right; }
+    .detail-panel { display: none; background: #0d1016; border-top: 1px solid var(--border); padding: 16px 20px; }
+    .detail-panel.open { display: block; }
+    .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 720px) { .detail-grid { grid-template-columns: 1fr; } }
+    .step-box { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; }
+    .step-box strong { font-size: 0.78rem; color: var(--gold); display: block; margin-bottom: 4px; }
+    .step-box p { font-size: 0.82rem; color: #d1d5db; }
+    .empty { text-align: center; padding: 38px 16px; color: var(--muted); font-size: 0.92rem; }
+    footer { text-align: center; margin-top: 24px; font-size: 0.76rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="brand">
+      <span class="brand-icon">A</span>
+      <span>ArbiScanner</span>
+      <span class="pro-badge">PRO</span>
+    </div>
+    <div class="nav-links">
+      <span class="active">Opportunities (8 VZLA)</span>
+      <span>Sin Gate.io, Bitget ni MEXC</span>
+      <span>Filtro bloqueo ≤ 8%</span>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="controls-bar">
+      <div class="field">
+        <label for="capital">Capital (USDT)</label>
+        <input id="capital" type="number" step="any" min="1" value="150" />
+      </div>
+      <div class="field">
+        <label for="network">Red de retiro</label>
+        <select id="network">
+          <option value="0.10" data-short="BEP20" selected>BEP20 / BSC (~$0.10)</option>
+          <option value="0.10" data-short="ARB">Arbitrum (~$0.10)</option>
+          <option value="0.10" data-short="BASE">Base (~$0.10)</option>
+          <option value="0.10" data-short="POL">Polygon (~$0.10)</option>
+          <option value="0.50" data-short="SOL">Solana (~$0.50)</option>
+          <option value="1.00" data-short="TRC20">TRC20 (~$1.00)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="minRoi">ROI mín. (%)</label>
+        <input id="minRoi" type="number" step="0.1" value="0.2" />
+      </div>
+      <div class="field">
+        <label for="maxSpread">Spread máx. (%)</label>
+        <input id="maxSpread" type="number" step="0.5" value="8" />
+      </div>
+      <div class="field">
+        <label for="liqFilter">Liquidez 24h</label>
+        <select id="liqFilter">
+          <option value="ALL">Todas</option>
+          <option value="MEDIA" selected>≥ MEDIA ($20K+)</option>
+          <option value="ALTA">Solo ALTA ($100K+)</option>
+        </select>
+      </div>
+      <button class="btn btn-gold" id="btnScan">Escanear</button>
+      <button class="btn btn-dark" id="btnAuto">Auto: OFF (5s)</button>
+      <button class="btn btn-dark btn-alarm active" id="btnAlarm">🔔 Alarma: ON</button>
+    </div>
+
+    <div class="status-line" id="statusLine">
+      <span>Presiona <strong>Escanear</strong> para ver tu <strong>Capital Inicio → Final</strong> ya descontando comisiones y retiro de red.</span>
+    </div>
+
+    <div class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>PAIR</th>
+              <th>ROUTE (BUY → SELL)</th>
+              <th>SPREAD</th>
+              <th>CAPITAL (INICIO → FINAL)</th>
+              <th>GANANCIA NETA</th>
+              <th>LIQUIDITY / NETWORK</th>
+              <th>UPDATED</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="8" class="empty">Aún no se ha ejecutado ningún escaneo.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="detail-panel" id="detailPanel">
+        <div class="detail-grid" id="detailContent"></div>
+      </div>
+    </div>
+
+    <footer>
+      <p><strong>© 2026 Fabiola Alejandra Astudillo Bolívar.</strong> Herramienta informativa basada en precios bid/ask públicos. Verifica siempre que depósitos y retiros estén activos en ambos exchanges y en la misma red antes de comprar.</p>
+    </footer>
+  </div>
+
+  <script>
+    const el = id => document.getElementById(id);
+    let autoTimer = null, isScanning = false, lastList = [], alarmEnabled = true, audioCtx = null;
+    const firstSeenMap = new Map(), alertedKeys = new Set();
+
+    function ensureAudioCtx() {
+      if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    }
+    function playAlarm() {
+      if (!alarmEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        [0, 0.2, 0.4].forEach((off, i) => {
+          const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(i === 2 ? 1046.5 : 880, now + off);
+          gain.gain.setValueAtTime(0.001, now + off);
+          gain.gain.exponentialRampToValueAtTime(0.2, now + off + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + off + 0.16);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now + off); osc.stop(now + off + 0.17);
+        });
+      } catch (e) {}
+    }
+    function getCoinLogoUrls(coin) {
+      const c = String(coin || "").toLowerCase().trim(), u = String(coin || "").toUpperCase().trim();
+      return [
+        `https://assets.coincap.io/assets/icons/${encodeURIComponent(c)}@2x.png`,
+        `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${encodeURIComponent(c)}.png`,
+        `https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/${encodeURIComponent(u)}.png`
+      ];
+    }
+    window.nextCoinLogo = function(img, coin) {
+      const urls = getCoinLogoUrls(coin);
+      let idx = Number(img.getAttribute("data-logo-idx") || "0") + 1;
+      if (idx < urls.length) { img.setAttribute("data-logo-idx", String(idx)); img.src = urls[idx]; }
+      else { img.style.display = "none"; if (img.nextElementSibling) img.nextElementSibling.style.display = "inline-flex"; }
+    };
+    const CMC_SLUGS = {
+      BTC: "bitcoin", ETH: "ethereum", USDT: "tether", BNB: "bnb", SOL: "solana",
+      XRP: "xrp", USDC: "usd-coin", ADA: "cardano", DOGE: "dogecoin", TRX: "tron",
+      AVAX: "avalanche", SHIB: "shiba-inu", DOT: "polkadot-new", LINK: "chainlink",
+      MATIC: "polygon", POL: "polygon-ecosystem-token", LTC: "litecoin", BCH: "bitcoin-cash",
+      UNI: "uniswap", NEAR: "near-protocol", APT: "aptos", SUI: "sui", ARB: "arbitrum",
+      OP: "optimism-ethereum", ATOM: "cosmos", ETC: "ethereum-classic", XLM: "stellar",
+      HBAR: "hedera", ICP: "internet-computer", FIL: "filecoin", VET: "vechain",
+      ALGO: "algorand", S: "sonic", HYPE: "hyperliquid", PEPE: "pepe", WIF: "dogwifhat",
+      BONK: "bonk1", FLOKI: "floki-inu", RENDER: "render", INJ: "injective", AAVE: "aave",
+      SEI: "sei", TIA: "celestia", JUP: "jupiter-ag", TON: "toncoin", KAS: "kaspa",
+      ENA: "ethena", ONDO: "ondo-finance", WLD: "worldcoin-org", STRK: "starknet-new",
+      ZRO: "layerzero", PYTH: "pyth-network", TRUMP: "official-trump", BICO: "biconomy"
+    };
+    function cmcUrl(coin) {
+      const sym = String(coin || "").toUpperCase().trim();
+      return `https://coinmarketcap.com/currencies/${encodeURIComponent(CMC_SLUGS[sym] || sym.toLowerCase())}/`;
+    }
+    function fmtVol(v) {
+      if (!v || isNaN(v)) return "$0";
+      if (v >= 1_000_000) return "$" + (v / 1_000_000).toFixed(2) + "M";
+      if (v >= 1_000) return "$" + (v / 1_000).toFixed(1) + "K";
+      return "$" + Math.round(v);
+    }
+    function fmtPrice(v) {
+      if (!v || isNaN(v)) return "0";
+      if (v < 0.001) return v.toFixed(8).replace(/0+$/, "");
+      if (v < 1) return v.toFixed(6).replace(/0+$/, "");
+      return v.toFixed(4).replace(/\.?0+$/, "");
+    }
+    function fmtAgo(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      if (s < 60) return `${s}s ago`;
+      const m = Math.floor(s / 60);
+      return m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ${m % 60}m`;
+    }
+    function fmtLive(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return s < 60 ? `Live ${s}s` : `Live ${Math.floor(s / 60)}m`;
+    }
+    setInterval(() => {
+      const now = Date.now();
+      document.querySelectorAll("[data-seen]").forEach(node => {
+        const ts = Number(node.getAttribute("data-seen"));
+        if (ts > 0) node.textContent = fmtLive(now - ts);
+      });
+    }, 1000);
+    function getNetShort() {
+      const sel = el("network"), opt = sel.options[sel.selectedIndex];
+      return opt ? (opt.getAttribute("data-short") || "BEP20") : "BEP20";
+    }
+    function calcFeesBreakdown(o, cap, netFee) {
+      const buyFeeUsd = cap * ((o.buyFee || 0.1) / 100);
+      const sellFeeUsd = (cap + (o.profit || 0) + netFee) * ((o.sellFee || 0.1) / 100);
+      const tradeFeesUsd = buyFeeUsd + sellFeeUsd;
+      const totalFeesUsd = tradeFeesUsd + netFee;
+      return { buyFeeUsd, sellFeeUsd, tradeFeesUsd, totalFeesUsd };
+    }
+    window.showDetail = function(idx) {
+      const o = lastList[idx]; if (!o) return;
+      const panel = el("detailPanel"), net = getNetShort();
+      const netFee = parseFloat(el("network").value) || 0.10;
+      const cap = parseFloat(el("capital").value) || 150;
+      const f = calcFeesBreakdown(o, cap, netFee);
+      el("detailContent").innerHTML = `
+        <div class="step-box"><strong>PASO 1 · COMPRAR EN ${o.buyEx.toUpperCase()}</strong><p>Compra <b>${o.coin}</b> con <b>$${cap.toFixed(2)}</b> a ~$${fmtPrice(o.buyPrice)}.<br>Comisión (${o.buyFee}%): <b>-$${f.buyFeeUsd.toFixed(2)}</b>.</p></div>
+        <div class="step-box"><strong>PASO 2 · TRANSFERIR (${net})</strong><p>Envía tus ${o.coin} a <b>${o.sellEx}</b> por <b>${net}</b>.<br>Costo de red estimado: <b>-$${netFee.toFixed(2)}</b>.<br>Confirma retiros y depósitos activos.</p></div>
+        <div class="step-box"><strong>PASO 3 · VENDER EN ${o.sellEx.toUpperCase()}</strong><p>Vende a ~$${fmtPrice(o.sellPrice)} (comisión ${o.sellFee}%: <b>-$${f.sellFeeUsd.toFixed(2)}</b>).<br>Total costos: <b>-$${f.totalFeesUsd.toFixed(2)}</b> · Final: <b>$${o.finalCap.toFixed(2)}</b> (${o.profit >= 0 ? "+" : ""}$${o.profit.toFixed(2)}).</p></div>
+      `;
+      panel.classList.add("open");
+    };
+    async function scan() {
+      if (isScanning) return;
+      isScanning = true;
+      const btn = el("btnScan"), status = el("statusLine"), tbody = el("resultsBody");
+      const cap = parseFloat(el("capital").value) || 150;
+      const netFee = parseFloat(el("network").value) || 0.10;
+      const netShort = getNetShort();
+      const minRoi = parseFloat(el("minRoi").value);
+      const minRoiVal = isNaN(minRoi) ? 0.2 : minRoi;
+      const maxSpread = parseFloat(el("maxSpread").value) || 8;
+      const liqFilter = el("liqFilter").value;
+      btn.disabled = true; btn.textContent = "Escaneando...";
+      try {
+        const url = `/api/arbitraje?capital=${encodeURIComponent(cap)}&netFee=${encodeURIComponent(netFee)}&minRoi=${encodeURIComponent(minRoiVal)}&maxSpread=${encodeURIComponent(maxSpread)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const nowMs = Date.now();
+        const errNote = data.errors && data.errors.length > 0 ? `<span class="warn">Sin respuesta: ${data.errors.length}</span>` : "";
+        status.innerHTML = `
+          <span>Exchanges: <strong>${(data.scannedExchanges || []).join(", ") || "ninguno"}</strong></span>
+          <span>Oportunidades: <strong class="good">${data.matchedCount}</strong></span>
+          <span>Capital inicial: <strong>$${cap.toFixed(2)}</strong></span>
+          <span>Red: <strong>${netShort} (-$${netFee.toFixed(2)})</strong></span>
+          <span>Spread máx.: <strong>${maxSpread}%</strong></span>
+          <span>Actualizado: <strong>${new Date(data.updatedAt).toLocaleTimeString()}</strong></span>
+          ${errNote}
+        `;
+        let list = (data.top || []).filter(o => {
+          const l = o.liquidity || "BAJA";
+          if (liqFilter === "ALTA") return l === "ALTA";
+          if (liqFilter === "MEDIA") return l === "ALTA" || l === "MEDIA";
+          return true;
+        });
+        lastList = list;
+        const currentKeys = new Set(); let hasNew = false;
+        list.forEach(o => {
+          const key = `${o.coin}|${o.buyEx}|${o.sellEx}`;
+          currentKeys.add(key);
+          if (!firstSeenMap.has(key)) {
+            firstSeenMap.set(key, nowMs);
+            if (o.profit > 0 && !alertedKeys.has(key)) { alertedKeys.add(key); hasNew = true; }
+          }
+        });
+        for (const k of Array.from(alertedKeys)) if (!currentKeys.has(k)) alertedKeys.delete(k);
+        for (const k of Array.from(firstSeenMap.keys())) if (!currentKeys.has(k)) firstSeenMap.delete(k);
+        if (hasNew) playAlarm();
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="empty">No hay oportunidades que cumplan ROI ≥ ${minRoiVal}% y liquidez seleccionada. Prueba bajando el ROI mínimo o dejando <strong>Auto: ON (5s)</strong>.</td></tr>`;
+          el("detailPanel").classList.remove("open");
+        } else {
+          tbody.innerHTML = list.map((o, i) => {
+            const key = `${o.coin}|${o.buyEx}|${o.sellEx}`;
+            const seen = firstSeenMap.get(key) || nowMs;
+            const sign = o.profit >= 0 ? "+" : "";
+            const isPos = o.profit > 0;
+            const f = calcFeesBreakdown(o, cap, netFee);
+            const tagHtml = i % 2 === 0
+              ? `<span class="route-tag up">↑ Overpriced sell on ${o.sellEx}</span>`
+              : `<span class="route-tag down">↓ Underpriced buy on ${o.buyEx}</span>`;
+            return `
+              <tr class="${isPos ? "pos-row" : "neg-row"}" onclick="showDetail(${i})">
+                <td><a class="pair-cell" href="${cmcUrl(o.coin)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Ver ${o.coin} en CoinMarketCap">
+                  <img class="coin-logo" src="${getCoinLogoUrls(o.coin)[0]}" data-logo-idx="0" alt="${o.coin}" onerror="nextCoinLogo(this, '${o.coin}')" />
+                  <span class="coin-fallback" style="display:none;">${o.coin.slice(0,3)}</span>
+                  <span class="pair-name">${o.coin}/USDT</span></a></td>
+                <td><div class="route-top"><span>${o.buyEx}</span><span class="route-arrow">→</span><span>${o.sellEx}</span></div>${tagHtml}</td>
+                <td><span class="spread-val">${o.grossSpreadPct.toFixed(2)}%</span></td>
+                <td>
+                  <div class="cap-flow">$${cap.toFixed(2)}<span class="cap-arrow">→</span><strong>$${o.finalCap.toFixed(2)}</strong></div>
+                  <span class="cost-sub">Comis: -$${f.tradeFeesUsd.toFixed(2)} · Red: -$${netFee.toFixed(2)}</span>
+                </td>
+                <td>
+                  <span class="profit-val ${isPos ? "pos" : "neg"}">${sign}$${o.profit.toFixed(2)}</span>
+                  <span class="profit-sub">ROI ${sign}${o.roi.toFixed(2)}%</span>
+                </td>
+                <td><div class="liq-wrap"><span class="liq-val">${fmtVol(o.minVol)}</span><span class="net-badge">${netShort}</span><span class="net-check">✓</span></div></td>
+                <td><div class="upd-top">${fmtAgo(nowMs - seen)}</div><div class="upd-live" data-seen="${seen}">${fmtLive(nowMs - seen)}</div></td>
+                <td class="chevron">›</td>
+              </tr>`;
+          }).join("");
+        }
+      } catch (err) {
+        status.innerHTML = `<span style="color:var(--red);">Error al escanear: ${err.message}</span>`;
+      } finally { btn.disabled = false; btn.textContent = "Escanear"; isScanning = false; }
+    }
+    el("btnScan").addEventListener("click", () => { ensureAudioCtx(); scan(); });
+    el("btnAuto").addEventListener("click", () => {
+      ensureAudioCtx(); const b = el("btnAuto");
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; b.classList.remove("active"); b.textContent = "Auto: OFF (5s)"; }
+      else { scan(); autoTimer = setInterval(scan, 5000); b.classList.add("active"); b.textContent = "Auto: ON (5s)"; }
+    });
+    el("btnAlarm").addEventListener("click", () => {
+      ensureAudioCtx(); alarmEnabled = !alarmEnabled; const b = el("btnAlarm");
+      b.classList.toggle("active", alarmEnabled);
+      b.textContent = alarmEnabled ? "🔔 Alarma: ON" : "🔕 Alarma: OFF";
+      if (alarmEnabled) playAlarm();
+    });
+    el("liqFilter").addEventListener("change", () => { if (lastList.length > 0) scan(); });
+  </script>
+</body>
+</html>
